@@ -1,6 +1,8 @@
-Basically a study, nothing too complex
+# Technical Support Ticket System
 
-# How to Run
+Basically a study project, nothing too complex.
+
+## How to Run
 
 Compile and run the project:
 
@@ -13,10 +15,9 @@ Load the demo data when prompted.
 
 ---
 
-
 ## Project Structure
- 
-```
+
+```text
 src/
 ├── Main.java
 ├── model/
@@ -35,39 +36,145 @@ src/
 └── ui/
     └── ConsoleUI.java
 ```
- 
----
-### Queue — `FilaPrioridade.java`
- 
-Implemented as a **max-heap** using a dynamic array. Unlike a simple FIFO queue, tickets are dequeued in order of priority — a `CRITICAL` ticket always exits before a `LOW` one, regardless of arrival order.
-**When it is used:** every call to *Open Ticket* enqueues the new ticket via `ticketQueue.enqueue(ticket)`. Every call to *Start next in queue* dequeues the top of the heap via `ticketQueue.dequeue()`, which automatically rebalances the heap so the next highest-priority ticket moves to the top.
- 
-Escalating a ticket's priority (menu option *Escalate Priority*) re-inserts it into the heap so it is repositioned correctly.
- 
----
-### Stack — `PilhaHistorico.java`
- 
-Implemented with **linked nodes** (LIFO — last in, first out). Every action performed in the system pushes a timestamped record onto the stack: opening a ticket, starting attendance, resolving, escalating priority, and so on.
-**When it is used:** `history.push(...)` is called inside every operation in `SistemaSuporteService`. The *Action History* menu traverses the stack from top to bottom, naturally producing a most-recent-first log. Filtering by ticket ID walks the full stack and prints only matching entries.
- 
+
 ---
 
-### Linked List — `ListaLigada.java`
- 
-Implemented as a **generic singly-linked list** (`ListaLigada<T>`). The system uses it in three places simultaneously:
-**When it is used:** registering a client or technician appends a new node to the end of the respective list. When a ticket is resolved, `activeTickets.remove(...)` unlinks that node without shifting any elements — an operation that is cheap regardless of list size. The generic `find(predicate)` method is used throughout the service layer to look up entities by ID or availability.
- 
+## Queue — `FilaPrioridade.java`
+
+Implemented as a **max-heap** using a dynamic array. Unlike a simple FIFO queue, tickets are dequeued in order of priority—a `CRITICAL` ticket always exits before a `LOW` one, regardless of arrival order.
+
+### When it is used
+
+Every call to **Open Ticket** enqueues the new ticket via:
+
+```java
+ticketQueue.enqueue(ticket);
+```
+
+Every call to **Start Next in Queue** dequeues the top of the heap via:
+
+```java
+ticketQueue.dequeue();
+```
+
+This automatically rebalances the heap so the next highest-priority ticket moves to the top.
+
+Escalating a ticket's priority (**Escalate Priority**) re-inserts it into the heap so it is repositioned correctly.
+
 ---
 
-### Binary Search Tree — `ArvoreChamados.java`
- 
-Implemented as a **BST indexed by ticket ID**. It only receives tickets that have been resolved or closed. The BST property ensures that tickets with smaller IDs are stored in the left subtree and larger IDs in the right subtree, enabling efficient lookup.
-An **in-order traversal** (left → root → right) visits every node in ascending ID order, which is what the *List all resolved tickets* query uses. Searching by ID runs in O(log n) on average. Searching by category or client name performs a full traversal since those fields are not the BST key.
- 
-**When it is used:** `resolvedTickets.insert(ticket)` is called inside `resolveTicket()` immediately after the ticket status is set to `RESOLVED`. From that point on, the ticket lives only in the tree and can be retrieved via *Find ticket by ID*, *Search by category*, or *Search by client*.
- 
+## Stack — `PilhaHistorico.java`
+
+Implemented with **linked nodes** (LIFO — Last In, First Out).
+
+Every action performed in the system pushes a timestamped record onto the stack:
+
+- Opening a ticket
+- Starting attendance
+- Resolving a ticket
+- Escalating priority
+- Other system actions
+
+### When it is used
+
+```java
+history.push(...);
+```
+
+is called inside every operation in `SistemaSuporteService`.
+
+The **Action History** menu traverses the stack from top to bottom, naturally producing a most-recent-first log.
+
+Filtering by ticket ID walks the full stack and prints only matching entries.
+
 ---
-    
+
+## Linked List — `ListaLigada.java`
+
+Implemented as a **generic singly-linked list** (`ListaLigada<T>`).
+
+The system uses it in three places simultaneously:
+
+- Clients
+- Technicians
+- Active tickets currently being attended
+
+### When it is used
+
+Registering a client or technician appends a new node to the end of the respective list.
+
+When a ticket is resolved:
+
+```java
+activeTickets.remove(...);
+```
+
+unlinks the node without shifting elements.
+
+The generic:
+
+```java
+find(predicate)
+```
+
+method is used throughout the service layer to look up entities by ID or availability.
+
+---
+
+## Binary Search Tree — `ArvoreChamados.java`
+
+Implemented as a **BST indexed by ticket ID**.
+
+It only receives tickets that have been resolved or closed.
+
+The BST property ensures that:
+
+- Smaller IDs are stored in the left subtree
+- Larger IDs are stored in the right subtree
+
+This enables efficient lookup operations.
+
+### Traversals and Searches
+
+An **in-order traversal**:
+
+```text
+left → root → right
+```
+
+visits every node in ascending ticket ID order.
+
+This is what the **List All Resolved Tickets** query uses.
+
+Searching by ID runs in approximately:
+
+```text
+O(log n)
+```
+
+on average.
+
+Searching by category or client name performs a full traversal because those fields are not BST keys.
+
+### When it is used
+
+```java
+resolvedTickets.insert(ticket);
+```
+
+is called inside `resolveTicket()` immediately after the ticket status is set to:
+
+```java
+RESOLVED
+```
+
+From that point on, the ticket lives only in the tree and can be retrieved through:
+
+- Find Ticket by ID
+- Search by Category
+- Search by Client
+
+---
 
 # Features Demonstration
 
@@ -115,13 +222,13 @@ An **in-order traversal** (left → root → right) visits every node in ascendi
 
 ```text
 3       ← Attendance
-1       ← Start next in queue (highest priority)
+1       ← Start Next in Queue (highest priority)
         ← Press ENTER to continue
 ```
 
 ---
 
-## Resolve Ticket (Move to BST Tree)
+## Resolve Ticket (Move to BST)
 
 ```text
 5       ← Resolve Ticket
