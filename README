@@ -1,0 +1,168 @@
+Basically a study, nothing too complex
+
+# How to Run
+
+Compile and run the project:
+
+```bash
+javac Main.java
+java Main
+```
+
+Load the demo data when prompted.
+
+---
+
+
+## Project Structure
+ 
+```
+src/
+├── Main.java
+├── model/
+│   ├── Chamado.java        # Ticket entity
+│   ├── Cliente.java        # Client entity
+│   ├── Tecnico.java        # Technician entity
+│   ├── Prioridade.java     # Priority enum (LOW / MEDIUM / HIGH / CRITICAL)
+│   └── Status.java         # Status enum (OPEN / IN_PROGRESS / WAITING_USER / RESOLVED)
+├── estruturas/
+│   ├── FilaPrioridade.java # Priority Queue (max-heap, modified FIFO)
+│   ├── PilhaHistorico.java # Stack (LIFO action log)
+│   ├── ListaLigada.java    # Generic Linked List
+│   └── ArvoreChamados.java # Binary Search Tree
+├── service/
+│   └── SistemaSuporteService.java
+└── ui/
+    └── ConsoleUI.java
+```
+ 
+---
+### Queue — `FilaPrioridade.java`
+ 
+Implemented as a **max-heap** using a dynamic array. Unlike a simple FIFO queue, tickets are dequeued in order of priority — a `CRITICAL` ticket always exits before a `LOW` one, regardless of arrival order.
+**When it is used:** every call to *Open Ticket* enqueues the new ticket via `ticketQueue.enqueue(ticket)`. Every call to *Start next in queue* dequeues the top of the heap via `ticketQueue.dequeue()`, which automatically rebalances the heap so the next highest-priority ticket moves to the top.
+ 
+Escalating a ticket's priority (menu option *Escalate Priority*) re-inserts it into the heap so it is repositioned correctly.
+ 
+---
+### Stack — `PilhaHistorico.java`
+ 
+Implemented with **linked nodes** (LIFO — last in, first out). Every action performed in the system pushes a timestamped record onto the stack: opening a ticket, starting attendance, resolving, escalating priority, and so on.
+**When it is used:** `history.push(...)` is called inside every operation in `SistemaSuporteService`. The *Action History* menu traverses the stack from top to bottom, naturally producing a most-recent-first log. Filtering by ticket ID walks the full stack and prints only matching entries.
+ 
+---
+
+### Linked List — `ListaLigada.java`
+ 
+Implemented as a **generic singly-linked list** (`ListaLigada<T>`). The system uses it in three places simultaneously:
+**When it is used:** registering a client or technician appends a new node to the end of the respective list. When a ticket is resolved, `activeTickets.remove(...)` unlinks that node without shifting any elements — an operation that is cheap regardless of list size. The generic `find(predicate)` method is used throughout the service layer to look up entities by ID or availability.
+ 
+---
+
+### Binary Search Tree — `ArvoreChamados.java`
+ 
+Implemented as a **BST indexed by ticket ID**. It only receives tickets that have been resolved or closed. The BST property ensures that tickets with smaller IDs are stored in the left subtree and larger IDs in the right subtree, enabling efficient lookup.
+An **in-order traversal** (left → root → right) visits every node in ascending ID order, which is what the *List all resolved tickets* query uses. Searching by ID runs in O(log n) on average. Searching by category or client name performs a full traversal since those fields are not the BST key.
+ 
+**When it is used:** `resolvedTickets.insert(ticket)` is called inside `resolveTicket()` immediately after the ticket status is set to `RESOLVED`. From that point on, the ticket lives only in the tree and can be retrieved via *Find ticket by ID*, *Search by category*, or *Search by client*.
+ 
+---
+    
+
+# Features Demonstration
+
+## Client and Technician Registry (Linked List)
+
+```text
+1       ← Registry
+3       ← List Clients
+        ← Press ENTER to continue
+4       ← List Technicians
+        ← Press ENTER to continue
+0       ← Back
+```
+
+---
+
+## View Waiting Queue (Priority Order)
+
+```text
+2       ← Tickets
+2       ← View Waiting Queue
+        ← Press ENTER to continue
+0       ← Back
+```
+
+---
+
+## Open a New Ticket
+
+```text
+2       ← Tickets
+1       ← Open New Ticket
+
+2       ← Client: Peter Allen
+        ← Press ENTER to continue
+
+2       ← View Waiting Queue
+        ← Press ENTER to continue
+0       ← Back
+```
+
+---
+
+## Start Next Call in Queue (Active Linked List)
+
+```text
+3       ← Attendance
+1       ← Start next in queue (highest priority)
+        ← Press ENTER to continue
+```
+
+---
+
+## Resolve Ticket (Move to BST Tree)
+
+```text
+5       ← Resolve Ticket
+3       ← Ticket ID (Ransomware ticket)
+        ← Press ENTER to continue
+0       ← Back
+```
+
+---
+
+## View BST Structure
+
+```text
+4       ← Queries & Reports
+5       ← View BST Structure
+        ← Press ENTER to continue
+```
+
+---
+
+## Search Solved Ticket by ID (BST Search)
+
+```text
+4       ← Queries & Reports
+1       ← Find Ticket by ID
+3       ← Solved Ticket ID
+        ← Press ENTER to continue
+0       ← Back
+```
+
+---
+
+## View Action History (LIFO Stack)
+
+```text
+5       ← Action History
+1       ← View All Actions (most recent first)
+        ← Press ENTER to continue
+
+2       ← Filter by Ticket
+3       ← Ticket ID
+        ← Press ENTER to continue
+0       ← Back
+```
